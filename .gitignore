@@ -1,0 +1,19 @@
+# Виртуальное окружение
+.venv/
+venv/
+
+# Python артефакты
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Сгенерированные файлы приложения
+output/
+
+# Служебные каталоги инструментов
+.dshwolf/
+.idea/
+
+# ОС
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Конечная таблица — генератор недельного плана</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Конечная таблица — недельный план</h1>
+    <p class="subtitle">Загрузите исходную таблицу, выберите неделю и дни ТО, просмотрите результат и скачайте .xlsm.</p>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="field">
+        <label for="source">Исходная таблица (.xlsx)</label>
+        <input type="file" id="source" accept=".xlsx,.xlsm">
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="week_start">Неделя с</label>
+          <input type="date" id="week_start" value="2026-06-12">
+        </div>
+        <div class="field">
+          <label for="week_end">по</label>
+          <input type="date" id="week_end" value="2026-06-18">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Дни ТО (по линиям)</label>
+        <div id="to-grid" class="to-grid"></div>
+      </div>
+
+      <div class="actions">
+        <button id="generate" class="btn primary">Сформировать план</button>
+        <a id="download" class="btn" hidden>Скачать .xlsm</a>
+      </div>
+      <div id="status" class="status"></div>
+    </section>
+
+    <section id="preview" class="panel" hidden>
+      <h2>Предпросмотр</h2>
+      <div id="preview-body"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
