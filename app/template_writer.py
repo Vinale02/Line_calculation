@@ -71,8 +71,9 @@ def _clear_and_unmerge(ws, itogo_row: int, scheme: str):
 
 def _adjust_rows(ws, itogo_row: int, new_count: int) -> int:
     """Adjust the number of data rows to match new_count. Returns new ИТОГО row.
-    openpyxl does not shift merged ranges on insert/delete, so merges at or
-    below the ИТОГО row are snapshotted, removed, and re-added with the offset."""
+    openpyxl does not shift merged ranges or row dimensions on insert/delete, so
+    both are snapshotted below the ИТОГО row, removed, and re-added with the
+    offset (row heights, hidden flags, and outline level stay aligned)."""
     old_count = itogo_row - 6
     if new_count == old_count:
         return itogo_row
@@ -85,6 +86,18 @@ def _adjust_rows(ws, itogo_row: int, new_count: int) -> int:
     for (r1, c1, r2, c2) in to_shift:
         ws.unmerge_cells(start_row=r1, start_column=c1, end_row=r2, end_column=c2)
 
+    dims = ws.row_dimensions
+    rd_shift = []
+    for r in [r for r in dims if r >= itogo_row]:
+        rd = dims[r]
+        rd_shift.append((r, rd.ht, rd.hidden, rd.outlineLevel, rd.collapsed,
+                         rd.thickBot, rd.thickTop,
+                         copy(rd._style) if rd._style is not None else None))
+        del dims[r]
+    if delta < 0:
+        for r in [r for r in dims if itogo_row + delta <= r < itogo_row]:
+            del dims[r]
+
     if delta > 0:
         ws.insert_rows(itogo_row, delta)
     else:
@@ -93,6 +106,16 @@ def _adjust_rows(ws, itogo_row: int, new_count: int) -> int:
     for (r1, c1, r2, c2) in to_shift:
         ws.merge_cells(start_row=r1 + delta, start_column=c1,
                        end_row=r2 + delta, end_column=c2)
+    for (r, ht, hidden, outline, collapsed, thick_bot, thick_top, style) in rd_shift:
+        rd = dims[r + delta]
+        rd.ht = ht
+        rd.hidden = hidden
+        rd.outlineLevel = outline
+        rd.collapsed = collapsed
+        rd.thickBot = thick_bot
+        rd.thickTop = thick_top
+        if style is not None:
+            rd._style = style
     return itogo_row + delta
 
 
@@ -246,6 +269,12 @@ def _update_header(ws, week_start: date, week_end: date, line: str):
     ws.cell(row=3, column=1).value = f"Производственная линия: {_line_display(line)}"
 
 
+def _expand_signatures(ws, itogo_row: int):
+    """Unhide the signature block below ИТОГО so every signatory row shows."""
+    for r in range(itogo_row + 1, ws.max_row + 1):
+        ws.row_dimensions[r].hidden = False
+
+
 def write_line(ws, plan: LinePlan, week_start: date, week_end: date, category_a_names: set[str]):
     """Write a LinePlan into the template worksheet.
 
@@ -276,6 +305,7 @@ def write_line(ws, plan: LinePlan, week_start: date, week_end: date, category_a_
 
     # Update header
     _update_header(ws, week_start, week_end, plan.line)
+    _expand_signatures(ws, new_itogo)
 
 
 def clear_line(ws, week_start: date, week_end: date, line: str):
@@ -290,3 +320,4 @@ def clear_line(ws, week_start: date, week_end: date, line: str):
     plan_col = 9 if scheme == "K4" else 8
     ws.cell(row=itogo_row, column=plan_col).value = 0
     _update_header(ws, week_start, week_end, line)
+    _expand_signatures(ws, itogo_row)

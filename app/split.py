@@ -27,11 +27,10 @@ EPS = 1e-6
 
 
 def week_days(week_start: date, week_end: date) -> list[date]:
-    """Return weekdays (Mon-Fri) in the week, skipping weekends."""
+    """Return every day of the week (Mon-Sun); production lines run 7 days."""
     out, d = [], week_start
     while d <= week_end:
-        if d.weekday() < 5:  # Mon=0, Fri=4
-            out.append(d)
+        out.append(d)
         d += timedelta(days=1)
     return out
 

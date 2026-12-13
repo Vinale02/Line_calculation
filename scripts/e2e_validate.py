@@ -75,14 +75,22 @@ for row in range(6, itogo):
 b_merges = [str(m) for m in ws.merged_cells.ranges if str(m).startswith("B")]
 print(f"K1S1 B-merges: {b_merges}")
 
-# V4: all dates weekdays
+# V4: dates within the week; 7-day weeks allow weekend rows
+distinct = set()
 for line in LINES:
     w = out[line]
     ig = find_itogo_row(w)
     for row in range(6, ig):
         d = w.cell(row=row, column=1).value
-        if hasattr(d, 'weekday') and d.weekday() >= 5:
-            errors.append(f"{line} row {row}: weekend {d}")
+        if hasattr(d, 'weekday'):
+            dd = d.date() if hasattr(d, 'date') else d
+            distinct.add(dd)
+            if not (WEEK_START <= dd <= WEEK_END):
+                errors.append(f"{line} row {row}: date {dd} outside week")
+weekends = sorted(d for d in distinct if d.weekday() >= 5)
+print(f"V4: {len(distinct)} distinct dates, weekends: {weekends}")
+if not weekends:
+    errors.append("V4: no weekend rows (week_days must cover 7 days)")
 
 # V5: ИТОГО formula
 for line in LINES:

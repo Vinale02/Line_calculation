@@ -59,7 +59,8 @@ def generate(
     reg.load()
     for orders in orders_by_line.values():
         for o in orders:
-            o.registry_total = reg.total_for(o.sku)
+            total = reg.total_for(o.sku)
+            o.registry_total = total if total is not None else o.plan
 
     spr = load_spravochnik()
     limits = spr["limits"]
