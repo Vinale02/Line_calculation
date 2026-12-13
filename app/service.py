@@ -4,6 +4,8 @@ Used by the web app. Returns a preview structure and the generated .xlsm bytes.
 """
 import io
 import os
+import re
+import zipfile
 from datetime import date
 from typing import Optional
 
@@ -99,4 +101,51 @@ def generate(
 
     out = io.BytesIO()
     tpl.save(out)
-    return preview, out.getvalue(), skipped_source_lines
+    return preview, _repair_external_links(out.getvalue()), skipped_source_lines
+
+
+_EXT_LINK_PART = "xl/externalLinks/externalLink1.xml"
+_EXT_LINK_RELS = "xl/externalLinks/_rels/externalLink1.xml.rels"
+
+
+def _repair_external_links(data: bytes) -> bytes:
+    """Re-anchor the workbook external link after an openpyxl re-save.
+
+    The template reaches the orders registry (``[1]Реестр заказов``) through an
+    external workbook part. openpyxl keeps ``<externalBook r:id="rId1">`` inside
+    externalLink1.xml but collapses the relationship file to a single
+    ``externalLinkPath`` entry under a different id (rId2), leaving rId1 dangling.
+    Excel then reports externalLink1.xml as unreadable and repairs the file.
+    We rewrite the rels so its path relationship carries exactly the id that
+    externalBook references, optionally pointing it at a UNC target."""
+    target = os.environ.get("KONECHNAYA_LINK_TARGET")
+    try:
+        zin = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile:
+        return data
+    names = set(zin.namelist())
+    if _EXT_LINK_PART not in names or _EXT_LINK_RELS not in names:
+        return data
+    link = zin.read(_EXT_LINK_PART).decode("utf-8", "replace")
+    m = re.search(r'<externalBook\b[^>]*\br:id="([^"]+)"', link)
+    if not m:
+        return data
+    want = m.group(1)
+    rels = zin.read(_EXT_LINK_RELS).decode("utf-8", "replace")
+    rel_tags = re.findall(r"<Relationship\b[^>]*/>", rels)
+    path_tags = [t for t in rel_tags if "/externalLinkPath" in t]
+    if not path_tags or any(f'Id="{want}"' in t for t in path_tags):
+        return data
+    first = path_tags[0]
+    new = re.sub(r'\bId="[^"]*"', f'Id="{want}"', first, count=1)
+    if target:
+        if not target.startswith("file:"):
+            target = "file:///" + target.replace(" ", "%20")
+        new = re.sub(r'\bTarget="[^"]*"', f'Target="{target}"', new, count=1)
+    new_rels = rels.replace(first, new, 1)
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            payload = new_rels.encode("utf-8") if item.filename == _EXT_LINK_RELS else zin.read(item.filename)
+            zout.writestr(item, payload)
+    return out.getvalue()
