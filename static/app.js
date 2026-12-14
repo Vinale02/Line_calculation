@@ -160,11 +160,15 @@ async function generate() {
       return;
     }
     renderPreview(data.preview);
-    if (data.skipped_source_lines && data.skipped_source_lines.length) {
-      setStatus(`Готово. Линии вне шаблона пропущены: ${data.skipped_source_lines.join(", ")}`);
-    } else {
-      setStatus("Готово.");
+    const notes = [];
+    const renames = Object.entries(data.line_renames || {});
+    if (renames.length) {
+      notes.push(`распознанные линии: ${renames.map(([from, to]) => `${from} → ${to}`).join(", ")}`);
     }
+    if (data.skipped_source_lines && data.skipped_source_lines.length) {
+      notes.push(`пропущенные линии вне шаблона: ${data.skipped_source_lines.join(", ")}`);
+    }
+    setStatus(notes.length ? `Готово. ${notes.join("; ")}.` : "Готово.");
     const dl = document.getElementById("download");
     dl.href = "/api/download?token=" + encodeURIComponent(data.download_token);
     dl.hidden = false;

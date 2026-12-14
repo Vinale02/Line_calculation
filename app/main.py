@@ -55,7 +55,7 @@ async def generate(
         raise HTTPException(status_code=400, detail=f"Не удалось прочитать файл: {exc}")
 
     try:
-        preview, xlsm_bytes, skipped = service.generate(
+        preview, xlsm_bytes, skipped, renames = service.generate(
             source_bytes, ws, we, to_days_map,
         )
     except Exception as exc:
@@ -70,6 +70,7 @@ async def generate(
         "preview": preview,
         "download_token": token,
         "skipped_source_lines": skipped,
+        "line_renames": renames,
         "week_start": ws.isoformat(),
         "week_end": we.isoformat(),
     }

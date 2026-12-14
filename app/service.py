@@ -11,6 +11,7 @@ from typing import Optional
 
 import openpyxl
 
+from .lines import resolve
 from .parser import parse_workbook
 from .registry import Registry
 from .spravochnik import load as load_spravochnik
@@ -46,7 +47,9 @@ def generate(
     registry_path: str = REGISTRY_PATH,
     template_path: str = TEMPLATE_PATH,
 ):
-    """Build the weekly plan. Returns (preview, xlsm_bytes).
+    """Build the weekly plan.
+
+    Returns (preview, xlsm_bytes, skipped_source_lines, line_renames).
 
     preview is a list of {"line", "rows", "overflow"} dicts, one per template
     data sheet. Lines present in the source are split and written; lines with
@@ -74,6 +77,7 @@ def generate(
     preview = []
     skipped_source_lines = []
     data_sheets = [name for name in tpl.sheetnames if name != "справочник"]
+    orders_by_line, line_renames = resolve(orders_by_line, data_sheets)
     for line in data_sheets:
         ws = tpl[line]
         to_days = _parse_date_set(to_days_by_line.get(line, []))
@@ -101,7 +105,7 @@ def generate(
 
     out = io.BytesIO()
     tpl.save(out)
-    return preview, _repair_external_links(out.getvalue()), skipped_source_lines
+    return preview, _repair_external_links(out.getvalue()), skipped_source_lines, line_renames
 
 
 _EXT_LINK_PART = "xl/externalLinks/externalLink1.xml"

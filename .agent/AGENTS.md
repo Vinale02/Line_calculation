@@ -27,11 +27,12 @@
 `split` (разбивка по дням) → `template_writer` (запись в шаблон) → `.xlsm` + предпросмотр.
 
 - `app/parser.py` — чтение исходной таблицы (`data_only=True`), построение `Order` по листа-линиям.
+- `app/lines.py` — сопоставление имён листов исходной таблицы листам шаблона.
 - `app/registry.py` — справочник заказов; `total_for(sku)` даёт «Всего по заказу».
 - `app/spravochnik.py` — лимиты и категория «А»; хранилище `data/spravochnik.json` (редактируемый), `load()/save()`.
 - `app/split.py` — `split_line(orders, line, limits, TO_DAYS, WEEK_START, WEEK_END) -> LinePlan`; ядро разбивки.
 - `app/template_writer.py` — `write_line`/`clear_line`; detect_scheme, слияния, VLOOKUP, ИТОГО, шапка.
-- `app/service.py` — оркестрация `generate(...) -> (preview, xlsm_bytes, skipped)`.
+- `app/service.py` — оркестрация `generate(...) -> (preview, xlsm_bytes, skipped, line_renames)`.
 - `app/main.py` — FastAPI: `POST /api/generate`, `GET /api/download`, статика и `templates/index.html`.
 
 ## 项目规范真源
@@ -45,6 +46,7 @@
 - Округление плана — 2 знака (`_round_plan`).
 - Размещение заказа — от его даты в исходной таблице, с зажимом в неделю; избыток переносится на последующие рабочие дни.
 - Линии Кранц/Hop1 без заказов — область данных очищается (шапка/штамп/подписи сохраняются).
+- **Лист исходной таблицы может называться иначе, чем лист шаблона** — последняя линия приходит как «НОР1» вместо «Hop1»; имена разрешаются через `app/lines.resolve` (нормализация + таблица алиасов) до `split`/`write_line`.
 
 ## 文档与过程记录位置
 - Долговременная спецификация: `.agent/workflow/konechnaya-tablica-app.md`.
