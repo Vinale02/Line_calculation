@@ -14,8 +14,8 @@
 ## 常用命令
 | 用途 | 命令 |
 |---|---|
-| Установка | 待确认 (нет `requirements.txt`/`pyproject.toml`; зависимости установлены вручную в `.venv`) |
-| Сборка | — (интерпретируемый Python) |
+| Установка | `.venv/bin/pip install -r requirements.txt` (Python 3.14) |
+| Сборка (exe) | `pyinstaller planner.spec --noconfirm` → `dist/planner/` |
 | Тест/валидация | `.venv/bin/python scripts/e2e_validate.py` |
 | Типизация | 待确认 |
 | Запуск (веб) | `.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000` |
@@ -33,6 +33,7 @@
 - `app/split.py` — `split_line(orders, line, limits, TO_DAYS, WEEK_START, WEEK_END) -> LinePlan`; ядро разбивки.
 - `app/template_writer.py` — `write_line`/`clear_line`; detect_scheme, слияния, VLOOKUP, ИТОГО, шапка.
 - `app/service.py` — оркестрация `generate(...) -> (preview, xlsm_bytes, skipped, line_renames)`.
+- `app/config.py` — единый источник путей/настроек: `config.json` рядом с приложением, резолв от `app_dir()` (frozen — каталог exe) / `bundle_dir()` (templates, static).
 - `app/main.py` — FastAPI: `POST /api/generate`, `GET /api/download`, статика и `templates/index.html`.
 
 ## 项目规范真源
@@ -55,14 +56,14 @@
 ## 外部依赖
 - Реестр заказов (прод): `V:\Планы-графики производства\Планы производства\Реестр заказов.xlsx`, лист «Реестр заказов», ключ в столбце A.
 - Реестр (разработка): `data/test_registry.xlsx`.
-- Переменные окружения: `KONECHNAYA_TEMPLATE` (путь шаблона), `KONECHNAYA_REGISTRY` (путь реестра).
+- Конфиг: `config.json` рядом с приложением (пути шаблона/реестра, порт, output). Env-перекрытия `KONECHNAYA_*` (плюс `HOST`/`PORT`); `KONECHNAYA_CONFIG` — путь к альтернативному config-файлу.
 
 ## 分支与交付策略
 - Репозиторий: GitHub `Vinale02/Line_calculation`, ветка `main`, remote `origin`.
 - **Поставка по умолчанию — сразу commit + push после изменений**, без отдельного запроса пользователя (правило пользователя).
 
 ## 已知限制与环境注意事项
-- Упаковка в Docker отложена: ожидается UNC-путь от ИТ.
+- Standalone-упаковка: PyInstaller onefile (`planner.exe`), данные рядом с exe. Основной путь сборки — CI `windows-latest` (тег `v*`), запасной — `build.bat` на дуал-буте. Docker отложен. Обновление — ручная подмена `planner.exe`.
 - Ручное редактирование ячеек в UI отложено; поддерживаются только генерация по неделе и дни ТО.
-- Переключение реестра между прод-путём `V:\...` и `data/test_registry.xlsx` — через `KONECHNAYA_REGISTRY`.
+- Переключение реестра между прод-путём `V:\...` и `data/test_registry.xlsx` — через `registry_path` в `config.json` (или env `KONECHNAYA_REGISTRY`).
 - Валидация e2e ограничена 5 линиями с данными (`K4S1..K1S2`); Кранц/Hop1 проверяются как очищаемые.

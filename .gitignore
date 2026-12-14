@@ -17,3 +17,7 @@ output/
 # ОС
 Thumbs.db
 Desktop.ini
+
+# Сборка standalone-приложения
+build/
+dist/
