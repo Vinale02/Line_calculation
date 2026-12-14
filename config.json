@@ -2,7 +2,7 @@
   "host": "127.0.0.1",
   "port": 8000,
   "template_path": "Конечная таблица.xlsm",
-  "registry_path": "data/test_registry.xlsx",
+  "registry_path": "V:\\Планы-графики производства\\Планы производства\\Реестр заказов.xlsx",
   "spravochnik_path": "data/spravochnik.json",
   "output_dir": "output",
   "link_target": ""

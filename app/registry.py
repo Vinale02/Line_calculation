@@ -4,11 +4,14 @@ Path comes from config (config.json / env REGISTRY_PATH). Only the sheet
 «Реестр заказов»
 is read; the key is column A (Серия SKU).
 """
+import logging
 from typing import Optional
 
 import openpyxl
 
 from . import config
+
+logger = logging.getLogger(__name__)
 
 REGISTRY_SHEET = "Реестр заказов"
 
@@ -26,26 +29,36 @@ class Registry:
         self._loaded = False
 
     def load(self) -> None:
-        wb = openpyxl.load_workbook(self.path, data_only=True, read_only=True)
-        ws = wb[REGISTRY_SHEET]
-        by_sku: dict[str, dict] = {}
-        first = True
-        for row in ws.iter_rows(min_col=1, max_col=COL_NOMENKLATURA, values_only=True):
-            if first:
-                first = False
-                continue  # header row
-            sku = row[COL_SKU - 1]
-            if sku is None:
-                continue
-            key = str(sku).strip()
-            if not key:
-                continue
-            by_sku[key] = {
-                "caliber": row[COL_CALIBER - 1],
-                "total": row[COL_TOTAL - 1],
-                "nomenklatura": row[COL_NOMENKLATURA - 1],
-            }
-        wb.close()
+        try:
+            wb = openpyxl.load_workbook(self.path, data_only=True, read_only=True)
+            try:
+                ws = wb[REGISTRY_SHEET]
+                by_sku: dict[str, dict] = {}
+                first = True
+                for row in ws.iter_rows(min_col=1, max_col=COL_NOMENKLATURA, values_only=True):
+                    if first:
+                        first = False
+                        continue  # header row
+                    sku = row[COL_SKU - 1]
+                    if sku is None:
+                        continue
+                    key = str(sku).strip()
+                    if not key:
+                        continue
+                    by_sku[key] = {
+                        "caliber": row[COL_CALIBER - 1],
+                        "total": row[COL_TOTAL - 1],
+                        "nomenklatura": row[COL_NOMENKLATURA - 1],
+                    }
+            finally:
+                wb.close()
+        except Exception as exc:  # реестр отсутствует/не читается — генерируем без него
+            logger.warning(
+                "Реестр заказов не загружен (%s: %s) — генерируем без реестра, "
+                "«Всего по заказу» возьмётся из плана исходной таблицы",
+                type(exc).__name__, exc,
+            )
+            by_sku = {}
         self._by_sku = by_sku
         self._loaded = True
 
