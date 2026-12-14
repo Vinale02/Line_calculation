@@ -27,6 +27,9 @@ if exist "Конечная таблица.xlsm" copy /y "Конечная таб
 if not exist dist-pack\data mkdir dist-pack\data
 xcopy /y /i /q data\ dist-pack\data\ >nul
 
+if exist planner-windows.zip del planner-windows.zip
+powershell -NoProfile -Command "Compress-Archive -Path 'dist-pack\*' -DestinationPath 'planner-windows.zip' -Force"
+
 echo.
-echo === Done: dist-pack\planner.exe ===
+echo === Done: dist-pack\planner.exe  +  planner-windows.zip ===
 endlocal

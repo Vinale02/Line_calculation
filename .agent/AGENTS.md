@@ -9,18 +9,17 @@
 ## 技术与运行环境
 - Python 3.14.10, виртуальное окружение `.venv`.
 - Зависимости: `openpyxl` 3.1.5, `fastapi` 0.166.0, `uvicorn` 0.56.0, `python-multipart` 0.0.34.
-- Платформа: разрабатывается под Linux; целевой развёртывание — Windows (UNC-путь к реестру), упаковка в Docker (ожидается путь от ИТ).
+- Платформа: разработка под Linux; целевой развёртывание — Windows (UNC-путь к реестру), self-contained `planner.exe` (PyInstaller), данные рядом с exe.
 
 ## 常用命令
 | 用途 | 命令 |
 |---|---|
 | Установка | `.venv/bin/pip install -r requirements.txt` (Python 3.14) |
-| Сборка (exe) | `pyinstaller planner.spec --noconfirm` → `dist/planner/` |
+| Запуск | `.venv/bin/python run.py` — uvicorn + браузер, host/port из `config.json` |
+| Запуск (разработка) | `.venv/bin/python -m uvicorn app.main:app --reload` |
+| Сборка (exe) | `pyinstaller planner.spec --noconfirm` → `dist/planner.exe` |
+| Деплой | тег `v*` → CI `windows-latest` → `planner-windows.zip` + GitHub Release |
 | Тест/валидация | `.venv/bin/python scripts/e2e_validate.py` |
-| Типизация | 待确认 |
-| Запуск (веб) | `.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000` |
-| Запуск (Linux) | `./start.sh` — фон: `./start.sh --daemon`, стоп: `./stop.sh` |
-| Форматирование | 待确认 |
 
 ## 架构概览
 Поток данных: исходный `.xlsx` → `parser` → `registry` (итоги по заказу) →
@@ -35,6 +34,7 @@
 - `app/service.py` — оркестрация `generate(...) -> (preview, xlsm_bytes, skipped, line_renames)`.
 - `app/config.py` — единый источник путей/настроек: `config.json` рядом с приложением, резолв от `app_dir()` (frozen — каталог exe) / `bundle_dir()` (templates, static).
 - `app/main.py` — FastAPI: `POST /api/generate`, `GET /api/download`, статика и `templates/index.html`.
+- `run.py` — точка входа: uvicorn + single-instance (bind сокета) + автооткрытие браузера.
 
 ## 项目规范真源
 - Согласованная спецификация: `.agent/workflow/konechnaya-tablica-app.md`.
@@ -63,7 +63,7 @@
 - **Поставка по умолчанию — сразу commit + push после изменений**, без отдельного запроса пользователя (правило пользователя).
 
 ## 已知限制与环境注意事项
-- Standalone-упаковка: PyInstaller onefile (`planner.exe`), данные рядом с exe. Основной путь сборки — CI `windows-latest` (тег `v*`), запасной — `build.bat` на дуал-буте. Docker отложен. Обновление — ручная подмена `planner.exe`.
+- Standalone-упаковка: PyInstaller onefile (`planner.exe`), данные рядом с exe. Сборка — CI `windows-latest` (тег `v*`) → `planner-windows.zip` в Releases, либо `build.bat` на дуал-буте. Docker отложен. Деплой/обновление — распаковать zip на ПК, затем подменять один `planner.exe`.
 - Ручное редактирование ячеек в UI отложено; поддерживаются только генерация по неделе и дни ТО.
 - Переключение реестра между прод-путём `V:\...` и `data/test_registry.xlsx` — через `registry_path` в `config.json` (или env `KONECHNAYA_REGISTRY`).
 - Валидация e2e ограничена 5 линиями с данными (`K4S1..K1S2`); Кранц/Hop1 проверяются как очищаемые.

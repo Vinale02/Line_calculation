@@ -4,7 +4,6 @@ Reads host/port from config.json, opens the browser once uvicorn is up, and
 runs the FastAPI app. If the port is already serving, it just opens the browser
 (a second double-click should not start a second server).
 """
-import os
 import socket
 import sys
 import threading
