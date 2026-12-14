@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -68,8 +69,19 @@ def load_config() -> dict:
     return data
 
 
+_WIN_ABSOLUTE = re.compile(r"^[A-Za-z]:[\\/]")
+
+
 def resolve_path(value: str) -> str:
-    """Absolute path, or resolved relative to the app directory."""
+    """Absolute path, or resolved relative to the app directory.
+
+    Windows drive paths (``V:\\…``, ``C:/…``) are absolute on their own even when
+    the app runs on Linux/macOS, so they are returned as-is rather than glued to
+    the app directory.
+    """
+    value = value.strip()
+    if _WIN_ABSOLUTE.match(value):
+        return value
     path = Path(value)
     return str(path if path.is_absolute() else app_dir() / path)
 
