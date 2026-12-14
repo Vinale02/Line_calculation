@@ -8,8 +8,7 @@ import json
 import os
 from typing import Optional
 
-DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
-STORE_PATH = os.path.join(DATA_DIR, "spravochnik.json")
+from . import config
 
 DEFAULT_LIMITS = {
     "K4S1": {"21-22": 117000, "23-24": 117000, "31-34": 106000},
@@ -45,8 +44,8 @@ DEFAULTS = {"limits": DEFAULT_LIMITS, "category_a": DEFAULT_CATEGORY_A}
 
 
 def load() -> dict:
-    if os.path.exists(STORE_PATH):
-        with open(STORE_PATH, encoding="utf-8") as f:
+    if os.path.exists(config.SPRAVOCHNIK_PATH):
+        with open(config.SPRAVOCHNIK_PATH, encoding="utf-8") as f:
             data = json.load(f)
         data.setdefault("limits", DEFAULT_LIMITS)
         data.setdefault("category_a", DEFAULT_CATEGORY_A)
@@ -55,8 +54,8 @@ def load() -> dict:
 
 
 def save(data: dict) -> None:
-    os.makedirs(DATA_DIR, exist_ok=True)
-    with open(STORE_PATH, "w", encoding="utf-8") as f:
+    os.makedirs(os.path.dirname(config.SPRAVOCHNIK_PATH), exist_ok=True)
+    with open(config.SPRAVOCHNIK_PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 

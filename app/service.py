@@ -3,7 +3,6 @@
 Used by the web app. Returns a preview structure and the generated .xlsm bytes.
 """
 import io
-import os
 import re
 import zipfile
 from datetime import date
@@ -11,6 +10,7 @@ from typing import Optional
 
 import openpyxl
 
+from . import config
 from .lines import resolve
 from .parser import parse_workbook
 from .registry import Registry
@@ -18,10 +18,9 @@ from .spravochnik import load as load_spravochnik
 from .split import split_line
 from .template_writer import write_line, clear_line
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEMPLATE_PATH = os.environ.get("KONECHNAYA_TEMPLATE", os.path.join(BASE_DIR, "Конечная таблица.xlsm"))
-REGISTRY_PATH = os.environ.get("KONECHNAYA_REGISTRY", os.path.join(BASE_DIR, "data", "test_registry.xlsx"))
-SPRavochnik_STORE = os.path.join(BASE_DIR, "data", "spravochnik.json")
+TEMPLATE_PATH = config.TEMPLATE_PATH
+REGISTRY_PATH = config.REGISTRY_PATH
+SPRAVOCHNIK_STORE = config.SPRAVOCHNIK_PATH
 
 
 def _parse_date_set(values) -> set:
@@ -122,7 +121,7 @@ def _repair_external_links(data: bytes) -> bytes:
     Excel then reports externalLink1.xml as unreadable and repairs the file.
     We rewrite the rels so its path relationship carries exactly the id that
     externalBook references, optionally pointing it at a UNC target."""
-    target = os.environ.get("KONECHNAYA_LINK_TARGET")
+    target = config.LINK_TARGET
     try:
         zin = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
@@ -143,8 +142,7 @@ def _repair_external_links(data: bytes) -> bytes:
     first = path_tags[0]
     new = re.sub(r'\bId="[^"]*"', f'Id="{want}"', first, count=1)
     if target:
-        if not target.startswith("file:"):
-            target = "file:///" + target.replace(" ", "%20")
+        target = config.to_file_url(target)
         new = re.sub(r'\bTarget="[^"]*"', f'Target="{target}"', new, count=1)
     new_rels = rels.replace(first, new, 1)
     out = io.BytesIO()

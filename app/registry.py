@@ -1,16 +1,15 @@
 """Read-only access to the orders registry (Реестр заказов).
 
-Default path is the live network file; REGISTRY_PATH env var overrides it
-(for local development against a fixture). Only the sheet «Реестр заказов»
+Path comes from config (config.json / env REGISTRY_PATH). Only the sheet
+«Реестр заказов»
 is read; the key is column A (Серия SKU).
 """
-import os
 from typing import Optional
 
 import openpyxl
 
-DEFAULT_PATH = r"V:\Планы-графики производства\Планы производства\Реестр заказов.xlsx"
-REGISTRY_PATH = os.environ.get("REGISTRY_PATH", DEFAULT_PATH)
+from . import config
+
 REGISTRY_SHEET = "Реестр заказов"
 
 # column indexes (1-based) in the registry
@@ -22,7 +21,7 @@ COL_NOMENKLATURA = 26
 
 class Registry:
     def __init__(self, path: Optional[str] = None):
-        self.path = path or REGISTRY_PATH
+        self.path = path or config.REGISTRY_PATH
         self._by_sku: dict[str, dict] = {}
         self._loaded = False
 

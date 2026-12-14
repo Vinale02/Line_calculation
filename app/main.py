@@ -8,12 +8,11 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import service
+from . import config, service
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
-STATIC_DIR = os.path.join(BASE_DIR, "static")
-GENERATED_DIR = os.path.join(BASE_DIR, "output", "generated")
+TEMPLATES_DIR = os.path.join(config.bundle_dir(), "templates")
+STATIC_DIR = os.path.join(config.bundle_dir(), "static")
+GENERATED_DIR = config.GENERATED_DIR
 
 app = FastAPI(title="Конечная таблица — генератор недельного плана")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -90,4 +89,4 @@ def download(token: str):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    uvicorn.run(app, host=config.HOST, port=config.PORT)
