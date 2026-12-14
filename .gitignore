@@ -21,3 +21,4 @@ Desktop.ini
 # Сборка standalone-приложения
 build/
 dist/
+dist-windows/
